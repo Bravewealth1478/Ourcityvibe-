@@ -8,17 +8,89 @@ const formMessage = document.querySelector("#formMessage");
 const eventsList = document.querySelector("#eventsList");
 const saveBtn = document.querySelector("#saveBtn");
 const sourceNames = ["instagram", "tiktok", "whatsapp", "x", "facebook"];
+const AUTH_STORAGE_KEY = "ocv_auth_session";
+let authConfig = null;
 let stopCollectionRequested = false;
 let collectionRunning = false;
 
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    credentials: "same-origin",
-    headers: { "content-type": "application/json", ...(options.headers || {}) },
-    ...options,
+function readAuthSession() {
+  try { return JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || "null"); }
+  catch { return null; }
+}
+function saveAuthSession(session) {
+  if (!session?.access_token || !session?.refresh_token) throw new Error("Authentication did not return a complete session.");
+  const expiresAt = session.expires_at
+    ? Number(session.expires_at) * 1000
+    : Date.now() + Number(session.expires_in || 3600) * 1000;
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    expires_at: expiresAt,
+    user: session.user || null
+  }));
+}
+function clearAuthSession() {
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+}
+async function getAuthConfig() {
+  if (authConfig) return authConfig;
+  const response = await fetch("/api/admin?action=config", { cache: "no-store" });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.supabase_url || !data.supabase_anon_key) {
+    throw new Error(data.error || "The sign in service is not configured yet.");
+  }
+  authConfig = data;
+  return authConfig;
+}
+async function authRequest(endpoint, payload, accessToken = null) {
+  const config = await getAuthConfig();
+  const headers = { "content-type": "application/json", apikey: config.supabase_anon_key };
+  if (accessToken) headers.authorization = "Bearer " + accessToken;
+  const response = await fetch(config.supabase_url + "/auth/v1/" + endpoint, {
+    method: "POST", headers, body: JSON.stringify(payload), cache: "no-store"
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || "Authentication failed. Please try again.");
+  return data;
+}
+async function refreshAuthSession() {
+  const current = readAuthSession();
+  if (!current?.refresh_token) return null;
+  try {
+    const refreshed = await authRequest("token?grant_type=refresh_token", { refresh_token: current.refresh_token });
+    saveAuthSession(refreshed);
+    return refreshed.access_token;
+  } catch {
+    clearAuthSession();
+    return null;
+  }
+}
+async function getAccessToken(forceRefresh = false) {
+  const current = readAuthSession();
+  if (!current?.access_token) return null;
+  if (forceRefresh || !current.expires_at || current.expires_at < Date.now() + 60000) {
+    return await refreshAuthSession();
+  }
+  return current.access_token;
+}
+async function api(path, options = {}) {
+  const token = await getAccessToken();
+  if (!token) throw new Error("Please sign in to continue.");
+  const send = (accessToken) => fetch(path, {
+    credentials: "same-origin",
+    ...options,
+    headers: { "content-type": "application/json", ...(options.headers || {}), authorization: "Bearer " + accessToken },
+  });
+  let response = await send(token);
+  if (response.status === 401) {
+    const refreshed = await getAccessToken(true);
+    if (refreshed) response = await send(refreshed);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401) clearAuthSession();
+    throw new Error(data.error || "Something went wrong. Please try again.");
+  }
   return data;
 }
 function message(node, text, success = false) {
@@ -257,21 +329,50 @@ async function loadEvents() {
 }
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const button = loginForm.querySelector("button");
-  button.disabled = true;
-  message(loginMessage, "Signing in…");
+  const action = event.submitter?.dataset.authAction || "signin";
+  const buttons = [...loginForm.querySelectorAll("button[type=submit]")];
+  buttons.forEach(button => { button.disabled = true; });
+  message(loginMessage, action === "signup" ? "Creating your account…" : "Signing in…");
   try {
-    await api("/api/admin?action=login", { method: "POST", body: JSON.stringify({ password: document.querySelector("#password").value }) });
-    loginForm.reset();
-    showDashboard();
+    const email = document.querySelector("#email").value.trim().toLowerCase();
+    const password = document.querySelector("#password").value;
+    if (action === "signup") {
+      const result = await authRequest("signup", { email, password });
+      if (result.session?.access_token) {
+        saveAuthSession(result.session);
+        loginForm.reset();
+        showDashboard();
+      } else {
+        message(loginMessage, "Your account has been created. Check your email to confirm it, then sign in.");
+      }
+    } else {
+      const result = await authRequest("token?grant_type=password", { email, password });
+      saveAuthSession(result);
+      loginForm.reset();
+      showDashboard();
+    }
   } catch (error) {
     message(loginMessage, error.message);
-  } finally { button.disabled = false; }
+  } finally { buttons.forEach(button => { button.disabled = false; }); }
 });
 logoutBtn.addEventListener("click", async () => {
-  try { await api("/api/admin?action=logout", { method: "POST", body: "{}" }); } catch {}
+  const token = await getAccessToken();
+  if (token) { try { await authRequest("logout", {}, token); } catch {} }
+  clearAuthSession();
   showLogin();
 });
+async function initializeWorkspace() {
+  try {
+    await getAuthConfig();
+    const result = await api("/api/admin?action=me");
+    if (result.authenticated) showDashboard();
+    else showLogin();
+  } catch {
+    clearAuthSession();
+    showLogin();
+  }
+}
+initializeWorkspace();
 eventForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   saveBtn.disabled = true;
