@@ -13,16 +13,21 @@
   <main class="admin-shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="OurCityVibe home"><img src="/ourcityvibe-logo.svg" alt="OurCityVibe"></a>
-      <div class="admin-actions"><span class="status"><span></span> Admin workspace</span><button id="logoutBtn" class="quiet-button" hidden>Sign out</button></div>
+      <div class="admin-actions"><span class="status"><span></span> OurCityVibe</span><button id="logoutBtn" class="quiet-button" hidden>Sign out</button></div>
     </header>
     <section id="loginPanel" class="login-panel">
       <p class="eyebrow">TEAM WORKSPACE</p>
       <h1>Workspace access</h1>
       <p class="muted">Sign in once to access the OurCityVibe tools available to your team.</p>
       <form id="loginForm" class="panel-form">
-        <label for="password">Admin password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <button class="primary-button" type="submit">Continue</button>
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required>
+        <div class="form-buttons auth-buttons">
+          <button class="primary-button" type="submit" data-auth-action="signin">Sign in</button>
+          <button class="quiet-button" type="submit" data-auth-action="signup">Create account</button>
+        </div>
         <p id="loginMessage" class="message" role="status"></p>
       </form>
     </section>
