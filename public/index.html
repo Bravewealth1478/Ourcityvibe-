@@ -13,26 +13,10 @@
   <main class="admin-shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="OurCityVibe home"><img src="/ourcityvibe-logo.svg" alt="OurCityVibe"></a>
-      <div class="admin-actions"><span class="status"><span></span> Discover. Connect. Grow.</span><button id="logoutBtn" class="quiet-button" hidden>Sign out</button></div>
+      <div class="admin-actions"><span class="status"><span></span> Discover. Connect. Grow.</span></div>
     </header>
-    <section id="loginPanel" class="login-panel">
-      <p class="eyebrow">OURCITYVIBE WORKSPACE</p>
-      <h1>Workspace access</h1>
-      <p class="muted">Create one account or sign in to access all OurCityVibe tools.</p>
-      <form id="loginForm" class="panel-form">
-        <label for="email">Email address</label>
-        <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required>
-        <div class="form-buttons auth-buttons">
-          <button class="primary-button" type="submit" data-auth-action="signin">Sign in</button>
-          <button class="quiet-button" type="submit" data-auth-action="signup">Create account</button>
-        </div>
-        <p id="loginMessage" class="message auth-message" role="status" aria-live="polite"></p>
-      </form>
-    </section>
     <div id="workspaceNotice" class="workspace-notice" role="alert" aria-live="assertive" hidden><span id="workspaceNoticeText"></span><button id="dismissNotice" type="button" aria-label="Dismiss message">×</button></div>
-    <section id="dashboardPanel" hidden>
+    <section id="dashboardPanel">
       <div class="dashboard-heading"><div><p class="eyebrow">ANALYTICS & TRACKING</p><h1>Understand what is working.</h1><p class="muted">Manage tracked event links, monitor campaign performance and review audience activity from one place.</p></div><button id="refreshBtn" class="quiet-button">Refresh</button></div>
       <section class="admin-card reports-card" aria-labelledby="reportsTitle">
         <div class="events-heading"><div><h2 id="reportsTitle">Link performance</h2><p class="muted">Clicks on tracked event links. Detected bots and previews are reported separately.</p></div><div class="report-controls"><label for="reportDays">Period</label><select id="reportDays"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select><button id="refreshReportsBtn" class="quiet-button" type="button">Refresh</button><button id="exportReportsBtn" class="primary-button" type="button">Export CSV</button></div></div>
@@ -62,7 +46,7 @@
         </section>
         <section class="admin-card events-card">
           <div class="events-heading"><div><h2>Tracked events</h2><p class="muted">Create event destinations and links to measure campaign traffic.</p></div><span id="eventCount" class="count-pill">0</span></div>
-          <div id="eventsList" class="events-list"><p class="muted">Sign in to load events.</p></div>
+          <div id="eventsList" class="events-list"><p class="muted">Loading events…</p></div>
         </section>
       </div>
 
