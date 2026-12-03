@@ -30,6 +30,17 @@
           <div class="report-table-wrap"><h3>Devices</h3><div id="reportDevices" class="report-table"><p class="muted">Loading…</p></div></div>
         </div>
       </section>
+      <section class="admin-card campaign-card" aria-labelledby="campaignTitle">
+        <div class="events-heading"><div><h2 id="campaignTitle">Campaign link manager</h2><p class="muted">Create a unique trackable link for any website, campaign, guide or promotion.</p></div><button id="refreshCampaignsBtn" class="quiet-button" type="button">Refresh links</button></div>
+        <form id="campaignForm" class="panel-form campaign-form">
+          <div class="form-row"><div><label for="campaignLinkTitle">Link name</label><input id="campaignLinkTitle" maxlength="180" required placeholder="e.g. December city guide"></div><div><label for="campaignName">Campaign (optional)</label><input id="campaignName" maxlength="120" placeholder="December 2026"></div></div>
+          <label for="campaignDestination">Destination URL</label><input id="campaignDestination" type="url" required placeholder="https://example.com/page">
+          <div class="form-row"><div><label for="campaignSource">Traffic source</label><select id="campaignSource"><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="whatsapp">WhatsApp</option><option value="x">X</option><option value="facebook">Facebook</option><option value="email">Email</option><option value="website">Website</option><option value="other">Other</option></select></div><div><label for="campaignMedium">Medium (optional)</label><input id="campaignMedium" maxlength="80" placeholder="social, newsletter, bio"></div></div>
+          <div class="form-buttons"><button class="primary-button" id="createCampaignBtn" type="submit">Create tracked link</button></div>
+          <p id="campaignMessage" class="message" role="status"></p>
+        </form>
+        <div id="campaignLinksList" class="events-list"><p class="muted">Loading campaign links…</p></div>
+      </section>
       <div class="dashboard-grid">
         <section class="admin-card">
           <h2 id="formTitle">Manage tracked events</h2>
