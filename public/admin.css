@@ -102,3 +102,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
   .dashboard-heading{padding-top:38px}
   .dashboard-heading h1{letter-spacing:-1.5px}
 }
+
+/* Clear authentication and request feedback */
+.auth-message{margin:12px 0 0;padding:0;border-radius:10px;line-height:1.55}
+.auth-message:not(:empty){padding:11px 13px;background:rgba(255,173,120,.10);border:1px solid rgba(255,173,120,.25);color:#ffd0b3}
+.auth-message.success{background:rgba(119,214,176,.10);border-color:rgba(119,214,176,.25);color:#a6f0ce}
+.auth-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.auth-buttons button{flex:1;min-width:125px}
+.workspace-notice{position:sticky;top:12px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0;padding:14px 16px;border:1px solid rgba(255,173,120,.32);border-left:4px solid var(--orange);border-radius:12px;background:#241b19;color:#ffe0cf;box-shadow:0 12px 32px rgba(0,0,0,.28);font-size:13px;line-height:1.5}
+.workspace-notice[hidden]{display:none}
+.workspace-notice button{flex:0 0 auto;border:0;background:transparent;color:#ffe0cf;font-size:22px;cursor:pointer}
+button:disabled{opacity:.58;cursor:wait;transform:none!important}
