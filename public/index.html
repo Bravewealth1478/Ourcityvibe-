@@ -13,7 +13,7 @@
   <main class="admin-shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="OurCityVibe home"><img src="/ourcityvibe-logo.svg" alt="OurCityVibe"></a>
-      <div class="admin-actions"><span class="status"><span></span> OurCityVibe</span><button id="logoutBtn" class="quiet-button" hidden>Sign out</button></div>
+      <div class="admin-actions"><span class="status"><span></span> Discover. Connect. Grow.</span><button id="logoutBtn" class="quiet-button" hidden>Sign out</button></div>
     </header>
     <section id="loginPanel" class="login-panel">
       <p class="eyebrow">OURCITYVIBE WORKSPACE</p>
@@ -28,11 +28,12 @@
           <button class="primary-button" type="submit" data-auth-action="signin">Sign in</button>
           <button class="quiet-button" type="submit" data-auth-action="signup">Create account</button>
         </div>
-        <p id="loginMessage" class="message" role="status"></p>
+        <p id="loginMessage" class="message auth-message" role="status" aria-live="polite"></p>
       </form>
     </section>
+    <div id="workspaceNotice" class="workspace-notice" role="alert" aria-live="assertive" hidden><span id="workspaceNoticeText"></span><button id="dismissNotice" type="button" aria-label="Dismiss message">×</button></div>
     <section id="dashboardPanel" hidden>
-      <div class="dashboard-heading"><div><p class="eyebrow">OURCITYVIBE OURCITYVIBE WORKSPACE</p><h1>Everything in one workspace.</h1><p class="muted">Discover events, review candidates, manage promotions, track links and measure performance from one place.</p></div><button id="refreshBtn" class="quiet-button">Refresh</button></div>
+      <div class="dashboard-heading"><div><p class="eyebrow">OURCITYVIBE WORKSPACE</p><h1>Everything in one workspace.</h1><p class="muted">Discover events, review candidates, manage promotions, track links and measure performance from one place.</p></div><button id="refreshBtn" class="quiet-button">Refresh</button></div>
       <div class="dashboard-grid">
         <section class="admin-card">
           <h2 id="formTitle">Add an event</h2>
