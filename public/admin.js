@@ -296,62 +296,6 @@ eventForm.addEventListener("submit", async (event) => {
 document.querySelector("#refreshReportsBtn").addEventListener("click", loadReports);
 document.querySelector("#reportDays").addEventListener("change", loadReports);
 document.querySelector("#exportReportsBtn").addEventListener("click", exportReportsCsv);
-document.querySelector("#candidatesList").addEventListener("click", async (event) => {
-  const approve = event.target.closest("[data-candidate-approve]");
-  const reject = event.target.closest("[data-candidate-reject]");
-  if (approve) {
-    const id = approve.dataset.candidateApprove;
-    const card = approve.closest(".candidate-item");
-    const ticket_url = card.querySelector(".candidate-ticket-input").value.trim();
-    approve.disabled = true;
-    try {
-      const data = await api("/api/admin?action=candidate-approve", { method: "POST", body: JSON.stringify({ id, ticket_url }) });
-      message(document.querySelector("#collectionMessage"), "Approved. Tracked event created: /go/" + data.event.slug, true);
-      await Promise.all([loadCandidates(), loadEvents()]);
-    } catch (error) { alert(error.message); approve.disabled = false; }
-    return;
-  }
-  if (reject) {
-    if (!confirm("Reject this discovered event?")) return;
-    reject.disabled = true;
-    try {
-      await api("/api/admin?action=candidate-reject", { method: "POST", body: JSON.stringify({ id: reject.dataset.candidateReject }) });
-      await loadCandidates();
-    } catch (error) { alert(error.message); reject.disabled = false; }
-  }
-});
-
-document.querySelector("#sourceCancelBtn").addEventListener("click", clearSourceForm);
-document.querySelector("#sourcesList").addEventListener("click", async (event) => {
-  const edit = event.target.closest("[data-source-edit]");
-  if (edit) {
-    try {
-      const { sources } = await api("/api/admin?action=sources");
-      const source = (sources || []).find(item => item.id === edit.dataset.sourceEdit);
-      if (!source) throw new Error("Source not found.");
-      document.querySelector("#sourceId").value = source.id;
-      document.querySelector("#sourceName").value = source.name;
-      document.querySelector("#sourceType").value = source.source_type;
-      document.querySelector("#sourceUrl").value = source.base_url;
-      document.querySelector("#sourceScope").value = source.country_scope;
-      document.querySelector("#sourceCountries").value = (source.country_codes || []).join(", ");
-      document.querySelector("#sourceConfig").value = JSON.stringify(source.config || {}, null, 2);
-      document.querySelector("#sourceSaveBtn").textContent = "Update source";
-      document.querySelector("#sourceCancelBtn").hidden = false;
-      document.querySelector("#sourceForm").scrollIntoView({ behavior: "smooth", block: "center" });
-    } catch (error) { alert(error.message); }
-    return;
-  }
-  const run = event.target.closest("[data-source-run]");
-  if (run) { await runCollection(run.dataset.sourceRun); return; }
-  const toggle = event.target.closest("[data-source-toggle]");
-  if (toggle) {
-    try {
-      await api("/api/admin?action=source-toggle", { method: "POST", body: JSON.stringify({ id: toggle.dataset.sourceToggle, enabled: toggle.dataset.enabled !== "true" }) });
-      await loadSources();
-    } catch (error) { alert(error.message); }
-  }
-});
 document.querySelector("#cancelEditBtn").addEventListener("click", clearForm);
 document.querySelector("#refreshBtn").addEventListener("click", loadEvents);
 eventsList.addEventListener("click", async (event) => {
@@ -412,7 +356,3 @@ eventsList.addEventListener("click", async (event) => {
     } catch (error) { alert(error.message); }
   }
 });
-(async () => {
-  try { await api("/api/admin?action=me"); showDashboard(); }
-  catch { showLogin(); }
-})();
