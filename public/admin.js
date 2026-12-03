@@ -50,7 +50,7 @@ async function authRequest(endpoint, payload, accessToken = null) {
     method: "POST", headers, body: JSON.stringify(payload), cache: "no-store"
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || "Authentication failed. Please try again.");
+  if (!response.ok) throw new Error(friendlyError(data.msg || data.message || data.error_description || data.error || "Authentication failed. Please try again."));
   return data;
 }
 async function refreshAuthSession() {
@@ -89,13 +89,37 @@ async function api(path, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401) clearAuthSession();
-    throw new Error(data.error || "Something went wrong. Please try again.");
+    const error = new Error(data.error || "We couldn't complete that request. Please try again.");
+    error.status = response.status;
+    if (response.status !== 401) showWorkspaceNotice(friendlyError(error.message));
+    throw error;
   }
   return data;
 }
+function friendlyError(raw) {
+  const value = String(raw || "").toLowerCase();
+  if (value.includes("user already registered") || value.includes("already exists")) return "An account with this email already exists. Sign in instead.";
+  if (value.includes("invalid login credentials") || value.includes("invalid email or password")) return "That email and password combination wasn't recognised. Check your details or create an account.";
+  if (value.includes("email not confirmed")) return "Please confirm your email address using the link we sent before signing in.";
+  if (value.includes("password should be at least") || value.includes("weak password")) return "Choose a stronger password with at least 8 characters.";
+  if (value.includes("rate limit") || value.includes("too many requests")) return "Too many attempts in a short time. Wait a little and try again.";
+  if (value.includes("failed to fetch") || value.includes("networkerror")) return "Connection problem. Check your internet connection and try again.";
+  return raw || "Something went wrong. Please try again.";
+}
+function showWorkspaceNotice(text) {
+  const notice = document.querySelector("#workspaceNotice");
+  const content = document.querySelector("#workspaceNoticeText");
+  if (!notice || !content) return;
+  content.textContent = text;
+  notice.hidden = false;
+}
+document.querySelector("#dismissNotice")?.addEventListener("click", () => {
+  document.querySelector("#workspaceNotice").hidden = true;
+});
 function message(node, text, success = false) {
   node.textContent = text;
   node.classList.toggle("success", success);
+  node.classList.toggle("error", !success && Boolean(text));
 }
 function showDashboard() {
   loginPanel.hidden = true;
@@ -343,7 +367,7 @@ loginForm.addEventListener("submit", async (event) => {
         loginForm.reset();
         showDashboard();
       } else {
-        message(loginMessage, "Your account has been created. Check your email to confirm it, then sign in.");
+        message(loginMessage, "Account created. Check your inbox for the confirmation link. Once confirmed, return here and sign in.", true);
       }
     } else {
       const result = await authRequest("token?grant_type=password", { email, password });
@@ -367,9 +391,10 @@ async function initializeWorkspace() {
     const result = await api("/api/admin?action=me");
     if (result.authenticated) showDashboard();
     else showLogin();
-  } catch {
+  } catch (error) {
     clearAuthSession();
     showLogin();
+    if (error.message && !error.message.toLowerCase().includes("sign in")) message(loginMessage, friendlyError(error.message));
   }
 }
 initializeWorkspace();
