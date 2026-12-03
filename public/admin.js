@@ -127,8 +127,6 @@ function showDashboard() {
   logoutBtn.hidden = false;
   loadEvents();
   loadReports();
-  loadSources();
-  loadCandidates();
 }
 function showLogin() {
   loginPanel.hidden = false;
@@ -419,32 +417,6 @@ eventForm.addEventListener("submit", async (event) => {
   } catch (error) { message(formMessage, error.message); }
   finally { saveBtn.disabled = false; }
 });
-document.querySelector("#sourceForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const button = document.querySelector("#sourceSaveBtn");
-  const id = document.querySelector("#sourceId").value;
-  button.disabled = true;
-  message(document.querySelector("#sourceMessage"), "Saving source…");
-  const payload = {
-    name: document.querySelector("#sourceName").value.trim(),
-    source_type: document.querySelector("#sourceType").value,
-    base_url: document.querySelector("#sourceUrl").value.trim(),
-    country_scope: document.querySelector("#sourceScope").value,
-    country_codes: document.querySelector("#sourceCountries").value.split(",").map(x => x.trim().toUpperCase()).filter(Boolean),
-    config: document.querySelector("#sourceConfig").value.trim() || "{}",
-  };
-  try {
-    await api("/api/admin?action=" + (id ? "source-update" : "source-create"), { method: "POST", body: JSON.stringify(id ? { ...payload, id } : payload) });
-    clearSourceForm();
-    message(document.querySelector("#sourceMessage"), "Source saved.", true);
-    await loadSources();
-  } catch (error) { message(document.querySelector("#sourceMessage"), error.message); }
-  finally { button.disabled = false; }
-});
-document.querySelector("#collectAllBtn").addEventListener("click", () => runCollection());
-document.querySelector("#fetchEventsBtn").addEventListener("click", () => runCollection());
-document.querySelector("#stopFetchBtn").addEventListener("click", () => { stopCollectionRequested = true; document.querySelector("#stopFetchBtn").disabled = true; document.querySelector("#stopFetchBtn").textContent = "Stopping…"; });
-document.querySelector("#refreshCandidatesBtn").addEventListener("click", loadCandidates);
 document.querySelector("#refreshReportsBtn").addEventListener("click", loadReports);
 document.querySelector("#reportDays").addEventListener("change", loadReports);
 document.querySelector("#exportReportsBtn").addEventListener("click", exportReportsCsv);
