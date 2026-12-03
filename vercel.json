@@ -2,6 +2,10 @@
   "version": 2,
   "rewrites": [
     {
+      "source": "/r/:slug",
+      "destination": "/api/track/:slug"
+    },
+    {
       "source": "/admin",
       "destination": "/index.html"
     },
