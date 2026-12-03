@@ -101,6 +101,8 @@ exports.handler = async (event) => {
   const user = await authenticatedUser(event, config);
   if (!user) return json(401, { error: "Please sign in to continue." });
   if (action === "me" && event.httpMethod === "GET") return json(200, { authenticated: true, email: user.email || null });
+  const pausedDiscoveryActions = new Set(["candidates","sources","collect","candidate-approve","candidate-reject","source-create","source-update","source-toggle"]);
+  if (pausedDiscoveryActions.has(action)) return json(410, { error: "Event discovery and source collection are paused while OurCityVibe focuses on analytics. Existing events and tracking links remain available." });
   if (action === "candidates" && event.httpMethod === "GET") {
     try {
       const status = ["pending","duplicate","rejected","approved"].includes(event.queryStringParameters?.status) ? event.queryStringParameters.status : "pending";
