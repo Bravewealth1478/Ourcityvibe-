@@ -127,6 +127,30 @@ function exportReportsCsv() {
   document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
 }
 
+const campaignForm=document.querySelector("#campaignForm");
+async function loadCampaignLinks(){
+ const node=document.querySelector("#campaignLinksList");if(!node)return;
+ node.innerHTML='<p class="muted">Loading campaign links…</p>';
+ try{
+  const data=await api("/api/campaigns");const links=data.links||[];
+  if(!links.length){node.innerHTML='<div class="empty-state">No campaign links yet. Create your first tracked link above.</div>';return;}
+  node.innerHTML=links.map(link=>{
+   const url=location.origin+"/r/"+encodeURIComponent(link.slug);
+   return '<article class="event-item"><div class="event-top"><div><h3>'+escapeHtml(link.title)+'</h3><div class="event-meta">'+escapeHtml(link.campaign||"Unassigned campaign")+' · '+escapeHtml(link.source)+' · '+escapeHtml(link.medium||"No medium")+'</div><div class="event-meta">'+escapeHtml(link.destination_url)+'</div></div></div><div class="event-stats">'+Number(link.stats?.clicks||0).toLocaleString()+' genuine clicks · '+Number(link.stats?.bots||0).toLocaleString()+' bot / preview requests</div><div class="link-copy"><span>'+escapeHtml(url)+'</span><button type="button" data-copy="'+escapeHtml(url)+'">Copy link</button></div></article>';
+  }).join("");
+ }catch(error){node.innerHTML='<p class="message error">Campaign links could not be loaded: '+escapeHtml(error.message)+'</p>';}
+}
+campaignForm?.addEventListener("submit",async(event)=>{
+ event.preventDefault();const button=document.querySelector("#createCampaignBtn");button.disabled=true;message(document.querySelector("#campaignMessage"),"Creating tracked link…");
+ try{
+  const payload={title:document.querySelector("#campaignLinkTitle").value,destination_url:document.querySelector("#campaignDestination").value,campaign:document.querySelector("#campaignName").value,source:document.querySelector("#campaignSource").value,medium:document.querySelector("#campaignMedium").value};
+  const data=await api("/api/campaigns",{method:"POST",body:JSON.stringify(payload)});
+  const link=location.origin+"/r/"+data.link.slug;
+  message(document.querySelector("#campaignMessage"),"Tracked link created: "+link,true);campaignForm.reset();await loadCampaignLinks();
+ }catch(error){message(document.querySelector("#campaignMessage"),error.message);}
+ finally{button.disabled=false;}
+});
+document.querySelector("#refreshCampaignsBtn")?.addEventListener("click",loadCampaignLinks);
 function clearForm() {
   eventForm.reset();
   document.querySelector("#eventId").value = "";
