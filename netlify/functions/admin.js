@@ -98,9 +98,6 @@ exports.handler = async (event) => {
     return json(200, { supabase_url: config.url, supabase_anon_key: config.anonKey });
   }
   if (event.httpMethod !== "GET" && !checkOrigin(event)) return json(403, { error: "Request origin could not be verified." });
-  const user = await authenticatedUser(event, config);
-  if (!user) return json(401, { error: "Please sign in to continue." });
-  if (action === "me" && event.httpMethod === "GET") return json(200, { authenticated: true, email: user.email || null });
   const pausedDiscoveryActions = new Set(["candidates","sources","collect","candidate-approve","candidate-reject","source-create","source-update","source-toggle"]);
   if (pausedDiscoveryActions.has(action)) return json(410, { error: "Event discovery and source collection are paused while OurCityVibe focuses on analytics. Existing events and tracking links remain available." });
   if (action === "candidates" && event.httpMethod === "GET") {
