@@ -1,109 +1,37 @@
-const loginPanel = document.querySelector("#loginPanel");
 const dashboardPanel = document.querySelector("#dashboardPanel");
-const loginForm = document.querySelector("#loginForm");
-const loginMessage = document.querySelector("#loginMessage");
-const logoutBtn = document.querySelector("#logoutBtn");
 const eventForm = document.querySelector("#eventForm");
 const formMessage = document.querySelector("#formMessage");
 const eventsList = document.querySelector("#eventsList");
 const saveBtn = document.querySelector("#saveBtn");
 const sourceNames = ["instagram", "tiktok", "whatsapp", "x", "facebook"];
-const AUTH_STORAGE_KEY = "ocv_auth_session";
-let authConfig = null;
 let stopCollectionRequested = false;
 let collectionRunning = false;
 
-function readAuthSession() {
-  try { return JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || "null"); }
-  catch { return null; }
-}
-function saveAuthSession(session) {
-  if (!session?.access_token || !session?.refresh_token) throw new Error("Authentication did not return a complete session.");
-  const expiresAt = session.expires_at
-    ? Number(session.expires_at) * 1000
-    : Date.now() + Number(session.expires_in || 3600) * 1000;
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
-    access_token: session.access_token,
-    refresh_token: session.refresh_token,
-    expires_at: expiresAt,
-    user: session.user || null
-  }));
-}
-function clearAuthSession() {
-  localStorage.removeItem(AUTH_STORAGE_KEY);
-}
-async function getAuthConfig() {
-  if (authConfig) return authConfig;
-  const response = await fetch("/api/admin?action=config", { cache: "no-store" });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.supabase_url || !data.supabase_anon_key) {
-    throw new Error(data.error || "The sign in service is not configured yet.");
-  }
-  authConfig = data;
-  return authConfig;
-}
-async function authRequest(endpoint, payload, accessToken = null) {
-  const config = await getAuthConfig();
-  const headers = { "content-type": "application/json", apikey: config.supabase_anon_key };
-  if (accessToken) headers.authorization = "Bearer " + accessToken;
-  const response = await fetch(config.supabase_url + "/auth/v1/" + endpoint, {
-    method: "POST", headers, body: JSON.stringify(payload), cache: "no-store"
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(friendlyError(data.msg || data.message || data.error_description || data.error || "Authentication failed. Please try again."));
-  return data;
-}
-async function refreshAuthSession() {
-  const current = readAuthSession();
-  if (!current?.refresh_token) return null;
-  try {
-    const refreshed = await authRequest("token?grant_type=refresh_token", { refresh_token: current.refresh_token });
-    saveAuthSession(refreshed);
-    return refreshed.access_token;
-  } catch {
-    clearAuthSession();
-    return null;
-  }
-}
-async function getAccessToken(forceRefresh = false) {
-  const current = readAuthSession();
-  if (!current?.access_token) return null;
-  if (forceRefresh || !current.expires_at || current.expires_at < Date.now() + 60000) {
-    return await refreshAuthSession();
-  }
-  return current.access_token;
-}
 async function api(path, options = {}) {
-  const token = await getAccessToken();
-  if (!token) throw new Error("Please sign in to continue.");
-  const send = (accessToken) => fetch(path, {
-    credentials: "same-origin",
-    ...options,
-    headers: { "content-type": "application/json", ...(options.headers || {}), authorization: "Bearer " + accessToken },
-  });
-  let response = await send(token);
-  if (response.status === 401) {
-    const refreshed = await getAccessToken(true);
-    if (refreshed) response = await send(refreshed);
+  let response;
+  try {
+    response = await fetch(path, {
+      credentials: "same-origin",
+      ...options,
+      headers: { "content-type": "application/json", ...(options.headers || {}) },
+      cache: "no-store"
+    });
+  } catch {
+    throw new Error("Connection problem. Check your internet connection and try again.");
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401) clearAuthSession();
-    const error = new Error(data.error || "We couldn't complete that request. Please try again.");
+    const error = new Error(friendlyError(data.error || "We couldn't complete that request. Please try again."));
     error.status = response.status;
-    if (response.status !== 401) showWorkspaceNotice(friendlyError(error.message));
+    showWorkspaceNotice(error.message);
     throw error;
   }
   return data;
 }
 function friendlyError(raw) {
   const value = String(raw || "").toLowerCase();
-  if (value.includes("user already registered") || value.includes("already exists")) return "An account with this email already exists. Sign in instead.";
-  if (value.includes("invalid login credentials") || value.includes("invalid email or password")) return "That email and password combination wasn't recognised. Check your details or create an account.";
-  if (value.includes("email not confirmed")) return "Please confirm your email address using the link we sent before signing in.";
-  if (value.includes("password should be at least") || value.includes("weak password")) return "Choose a stronger password with at least 8 characters.";
-  if (value.includes("rate limit") || value.includes("too many requests")) return "Too many attempts in a short time. Wait a little and try again.";
   if (value.includes("failed to fetch") || value.includes("networkerror")) return "Connection problem. Check your internet connection and try again.";
+  if (value.includes("too many") || value.includes("rate limit")) return "Too many requests. Please wait a moment and try again.";
   return raw || "Something went wrong. Please try again.";
 }
 function showWorkspaceNotice(text) {
@@ -117,21 +45,15 @@ document.querySelector("#dismissNotice")?.addEventListener("click", () => {
   document.querySelector("#workspaceNotice").hidden = true;
 });
 function message(node, text, success = false) {
+  if (!node) return;
   node.textContent = text;
   node.classList.toggle("success", success);
   node.classList.toggle("error", !success && Boolean(text));
 }
 function showDashboard() {
-  loginPanel.hidden = true;
   dashboardPanel.hidden = false;
-  logoutBtn.hidden = false;
   loadEvents();
   loadReports();
-}
-function showLogin() {
-  loginPanel.hidden = false;
-  dashboardPanel.hidden = true;
-  logoutBtn.hidden = true;
 }
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -349,53 +271,7 @@ async function loadEvents() {
     eventsList.innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
   }
 }
-loginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const action = event.submitter?.dataset.authAction || "signin";
-  const buttons = [...loginForm.querySelectorAll("button[type=submit]")];
-  buttons.forEach(button => { button.disabled = true; });
-  message(loginMessage, action === "signup" ? "Creating your account…" : "Signing in…");
-  try {
-    const email = document.querySelector("#email").value.trim().toLowerCase();
-    const password = document.querySelector("#password").value;
-    if (action === "signup") {
-      const result = await authRequest("signup", { email, password });
-      if (result.session?.access_token) {
-        saveAuthSession(result.session);
-        loginForm.reset();
-        showDashboard();
-      } else {
-        message(loginMessage, "Account created. Check your inbox for the confirmation link. Once confirmed, return here and sign in.", true);
-      }
-    } else {
-      const result = await authRequest("token?grant_type=password", { email, password });
-      saveAuthSession(result);
-      loginForm.reset();
-      showDashboard();
-    }
-  } catch (error) {
-    message(loginMessage, error.message);
-  } finally { buttons.forEach(button => { button.disabled = false; }); }
-});
-logoutBtn.addEventListener("click", async () => {
-  const token = await getAccessToken();
-  if (token) { try { await authRequest("logout", {}, token); } catch {} }
-  clearAuthSession();
-  showLogin();
-});
-async function initializeWorkspace() {
-  try {
-    await getAuthConfig();
-    const result = await api("/api/admin?action=me");
-    if (result.authenticated) showDashboard();
-    else showLogin();
-  } catch (error) {
-    clearAuthSession();
-    showLogin();
-    if (error.message && !error.message.toLowerCase().includes("sign in")) message(loginMessage, friendlyError(error.message));
-  }
-}
-initializeWorkspace();
+showDashboard();
 eventForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   saveBtn.disabled = true;
