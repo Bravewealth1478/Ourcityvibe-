@@ -1,8 +1,6 @@
-const { createHmac, timingSafeEqual, randomBytes, createHash } = require("node:crypto");
+const { randomBytes, createHash } = require("node:crypto");
 const { collectFromSource } = require("../../api/discovery/adapters");
 
-const COOKIE_NAME = "ocv_admin_session";
-const SESSION_SECONDS = 60 * 60 * 8;
 const SOURCES = ["instagram", "tiktok", "whatsapp", "x", "facebook", "other"];
 const PLATFORMS = ["ticketmaster", "eventbrite", "posh", "other"];
 
@@ -10,48 +8,26 @@ function json(statusCode, body, extraHeaders = {}) {
   return { statusCode, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extraHeaders }, body: JSON.stringify(body) };
 }
 function env() {
-  const values = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ADMIN_PASSWORD", "ADMIN_SESSION_SECRET"];
+  const values = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
   const missing = values.filter((key) => !process.env[key]);
   if (missing.length) throw new Error("Server configuration is incomplete: " + missing.join(", "));
   return {
     url: process.env.SUPABASE_URL.replace(/\/$/, ""),
+    anonKey: process.env.SUPABASE_ANON_KEY,
     key: process.env.SUPABASE_SERVICE_ROLE_KEY,
-    password: process.env.ADMIN_PASSWORD,
-    secret: process.env.ADMIN_SESSION_SECRET,
   };
 }
-function signature(value, secret) {
-  return createHmac("sha256", secret).update(value).digest("base64url");
-}
-function makeCookie(secret) {
-  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_SECONDS * 1000, nonce: randomBytes(12).toString("hex") })).toString("base64url");
-  return `${COOKIE_NAME}=${payload}.${signature(payload, secret)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`;
-}
-function clearCookie() {
-  return `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
-}
-function cookies(event) {
-  const header = event.headers.cookie || event.headers.Cookie || "";
-  return Object.fromEntries(header.split(";").map((part) => part.trim().split(/=(.*)/s).slice(0, 2)).filter((pair) => pair.length === 2));
-}
-function validSession(event, secret) {
-  const token = cookies(event)[COOKIE_NAME];
-  if (!token) return false;
-  const dot = token.lastIndexOf(".");
-  if (dot < 1) return false;
-  const payload = token.slice(0, dot);
-  const supplied = Buffer.from(token.slice(dot + 1));
-  const expected = Buffer.from(signature(payload, secret));
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return false;
-  try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return Number.isFinite(data.exp) && data.exp > Date.now();
-  } catch { return false; }
-}
-function safeEqual(a, b) {
-  const left = createHmac("sha256", "ocv-password-check").update(a).digest();
-  const right = createHmac("sha256", "ocv-password-check").update(b).digest();
-  return timingSafeEqual(left, right);
+async function authenticatedUser(event, config) {
+  const authorization = event.headers?.authorization || event.headers?.Authorization || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  const response = await fetch(config.url + "/auth/v1/user", {
+    headers: { apikey: config.anonKey, authorization: "Bearer " + match[1] },
+    cache: "no-store",
+  });
+  if (!response.ok) return null;
+  const user = await response.json().catch(() => null);
+  return user?.id ? user : null;
 }
 function checkOrigin(event) {
   const origin = event.headers.origin;
@@ -118,18 +94,13 @@ exports.handler = async (event) => {
   try { config = env(); } catch (error) { return json(503, { error: error.message }); }
   const action = event.queryStringParameters?.action || "";
   if (event.httpMethod === "OPTIONS") return json(204, {});
-  if (["login", "logout"].includes(action) && event.httpMethod !== "POST") return json(405, { error: "Method not allowed." });
-  if (action === "login") {
-    if (!checkOrigin(event)) return json(403, { error: "Request origin could not be verified." });
-    let body;
-    try { body = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "Invalid request." }); }
-    const password = typeof body.password === "string" ? body.password : "";
-    if (!password || !safeEqual(password, config.password)) return json(401, { error: "Incorrect password." });
-    return json(200, { ok: true }, { "set-cookie": makeCookie(config.secret) });
+  if (action === "config" && event.httpMethod === "GET") {
+    return json(200, { supabase_url: config.url, supabase_anon_key: config.anonKey });
   }
-  if (action === "logout") return json(200, { ok: true }, { "set-cookie": clearCookie() });
-  if (!validSession(event, config.secret)) return json(401, { error: "Please sign in to continue." });
-  if (action === "me" && event.httpMethod === "GET") return json(200, { authenticated: true });
+  if (event.httpMethod !== "GET" && !checkOrigin(event)) return json(403, { error: "Request origin could not be verified." });
+  const user = await authenticatedUser(event, config);
+  if (!user) return json(401, { error: "Please sign in to continue." });
+  if (action === "me" && event.httpMethod === "GET") return json(200, { authenticated: true, email: user.email || null });
   if (action === "candidates" && event.httpMethod === "GET") {
     try {
       const status = ["pending","duplicate","rejected","approved"].includes(event.queryStringParameters?.status) ? event.queryStringParameters.status : "pending";
