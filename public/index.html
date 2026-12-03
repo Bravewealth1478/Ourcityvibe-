@@ -33,10 +33,22 @@
     </section>
     <div id="workspaceNotice" class="workspace-notice" role="alert" aria-live="assertive" hidden><span id="workspaceNoticeText"></span><button id="dismissNotice" type="button" aria-label="Dismiss message">×</button></div>
     <section id="dashboardPanel" hidden>
-      <div class="dashboard-heading"><div><p class="eyebrow">OURCITYVIBE WORKSPACE</p><h1>Everything in one workspace.</h1><p class="muted">Discover events, review candidates, manage promotions, track links and measure performance from one place.</p></div><button id="refreshBtn" class="quiet-button">Refresh</button></div>
+      <div class="dashboard-heading"><div><p class="eyebrow">ANALYTICS & TRACKING</p><h1>Understand what is working.</h1><p class="muted">Manage tracked event links, monitor campaign performance and review audience activity from one place.</p></div><button id="refreshBtn" class="quiet-button">Refresh</button></div>
+      <section class="admin-card reports-card" aria-labelledby="reportsTitle">
+        <div class="events-heading"><div><h2 id="reportsTitle">Link performance</h2><p class="muted">Clicks on tracked event links. Detected bots and previews are reported separately.</p></div><div class="report-controls"><label for="reportDays">Period</label><select id="reportDays"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select><button id="refreshReportsBtn" class="quiet-button" type="button">Refresh</button><button id="exportReportsBtn" class="primary-button" type="button">Export CSV</button></div></div>
+        <p id="reportsMessage" class="message" role="status">Loading report data…</p>
+        <div id="reportKpis" class="report-kpis"><div class="report-kpi"><span>Genuine clicks</span><strong>—</strong></div><div class="report-kpi"><span>Visitor-days</span><strong>—</strong></div><div class="report-kpi"><span>Bot / preview clicks</span><strong>—</strong></div><div class="report-kpi"><span>Events with clicks</span><strong>—</strong></div></div>
+        <div class="report-grid">
+          <div class="report-table-wrap"><h3>Daily activity</h3><div id="reportDaily" class="report-table"><p class="muted">Loading…</p></div></div>
+          <div class="report-table-wrap"><h3>Traffic sources</h3><div id="reportSources" class="report-table"><p class="muted">Loading…</p></div></div>
+          <div class="report-table-wrap"><h3>Top events</h3><div id="reportEvents" class="report-table"><p class="muted">Loading…</p></div></div>
+          <div class="report-table-wrap"><h3>Countries</h3><div id="reportCountries" class="report-table"><p class="muted">Loading…</p></div></div>
+          <div class="report-table-wrap"><h3>Devices</h3><div id="reportDevices" class="report-table"><p class="muted">Loading…</p></div></div>
+        </div>
+      </section>
       <div class="dashboard-grid">
         <section class="admin-card">
-          <h2 id="formTitle">Add an event</h2>
+          <h2 id="formTitle">Manage tracked events</h2>
           <form id="eventForm" class="panel-form">
             <input type="hidden" id="eventId">
             <label for="title">Event title</label><input id="title" maxlength="180" required placeholder="e.g. Live Music Night">
@@ -49,22 +61,11 @@
           </form>
         </section>
         <section class="admin-card events-card">
-          <div class="events-heading"><div><h2>Your events</h2><p class="muted">Genuine clicks exclude detected bots and previews.</p></div><span id="eventCount" class="count-pill">0</span></div>
+          <div class="events-heading"><div><h2>Tracked events</h2><p class="muted">Create event destinations and links to measure campaign traffic.</p></div><span id="eventCount" class="count-pill">0</span></div>
           <div id="eventsList" class="events-list"><p class="muted">Sign in to load events.</p></div>
         </section>
       </div>
-      <section class="admin-card reports-card" aria-labelledby="reportsTitle">
-        <div class="events-heading"><div><h2 id="reportsTitle">Performance reports</h2><p class="muted">Genuine tracked-link activity. Detected bots and previews are shown separately.</p></div><div class="report-controls"><label for="reportDays">Period</label><select id="reportDays"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select><button id="refreshReportsBtn" class="quiet-button" type="button">Refresh</button><button id="exportReportsBtn" class="primary-button" type="button">Export CSV</button></div></div>
-        <p id="reportsMessage" class="message" role="status">Loading report data…</p>
-        <div id="reportKpis" class="report-kpis"><div class="report-kpi"><span>Genuine clicks</span><strong>—</strong></div><div class="report-kpi"><span>Visitor-days</span><strong>—</strong></div><div class="report-kpi"><span>Bot / preview clicks</span><strong>—</strong></div><div class="report-kpi"><span>Events with clicks</span><strong>—</strong></div></div>
-        <div class="report-grid">
-          <div class="report-table-wrap"><h3>Daily activity</h3><div id="reportDaily" class="report-table"><p class="muted">Loading…</p></div></div>
-          <div class="report-table-wrap"><h3>Traffic sources</h3><div id="reportSources" class="report-table"><p class="muted">Loading…</p></div></div>
-          <div class="report-table-wrap"><h3>Top events</h3><div id="reportEvents" class="report-table"><p class="muted">Loading…</p></div></div>
-          <div class="report-table-wrap"><h3>Countries</h3><div id="reportCountries" class="report-table"><p class="muted">Loading…</p></div></div>
-          <div class="report-table-wrap"><h3>Devices</h3><div id="reportDevices" class="report-table"><p class="muted">Loading…</p></div></div>
-        </div>
-      </section>
+
       <footer><span>OURCITYVIBE</span><span>Your workspace</span></footer>
   </main>
   <script src="/admin.js" defer></script>
