@@ -8,26 +8,13 @@ function json(statusCode, body, extraHeaders = {}) {
   return { statusCode, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extraHeaders }, body: JSON.stringify(body) };
 }
 function env() {
-  const values = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
+  const values = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
   const missing = values.filter((key) => !process.env[key]);
   if (missing.length) throw new Error("Server configuration is incomplete: " + missing.join(", "));
   return {
     url: process.env.SUPABASE_URL.replace(/\/$/, ""),
-    anonKey: process.env.SUPABASE_ANON_KEY,
     key: process.env.SUPABASE_SERVICE_ROLE_KEY,
   };
-}
-async function authenticatedUser(event, config) {
-  const authorization = event.headers?.authorization || event.headers?.Authorization || "";
-  const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match) return null;
-  const response = await fetch(config.url + "/auth/v1/user", {
-    headers: { apikey: config.anonKey, authorization: "Bearer " + match[1] },
-    cache: "no-store",
-  });
-  if (!response.ok) return null;
-  const user = await response.json().catch(() => null);
-  return user?.id ? user : null;
 }
 function checkOrigin(event) {
   const origin = event.headers.origin;
@@ -94,9 +81,6 @@ exports.handler = async (event) => {
   try { config = env(); } catch (error) { return json(503, { error: error.message }); }
   const action = event.queryStringParameters?.action || "";
   if (event.httpMethod === "OPTIONS") return json(204, {});
-  if (action === "config" && event.httpMethod === "GET") {
-    return json(200, { supabase_url: config.url, supabase_anon_key: config.anonKey });
-  }
   if (event.httpMethod !== "GET" && !checkOrigin(event)) return json(403, { error: "Request origin could not be verified." });
   const pausedDiscoveryActions = new Set(["candidates","sources","collect","candidate-approve","candidate-reject","source-create","source-update","source-toggle"]);
   if (pausedDiscoveryActions.has(action)) return json(410, { error: "Event discovery and source collection are paused while OurCityVibe focuses on analytics. Existing events and tracking links remain available." });
