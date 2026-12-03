@@ -2,29 +2,87 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#102b22">
-  <meta name="description" content="OurCityVibe event promotion tracking workspace.">
-  <title>OurCityVibe | Event Promo Tracker</title>
+  <meta name="description" content="OurCityVibe team workspace for event discovery, promotion, tracked links and performance.">
+  <title>OurCityVibe | Team Workspace</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
-  <main class="shell">
+  <main class="admin-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="OurCityVibe home"><span class="brand-mark">OCV</span><span>OurCityVibe</span></a>
-      <span class="status"><span></span> Internal workspace</span>
+      <a class="brand" href="/" aria-label="OurCityVibe home"><img src="/ourcityvibe-logo.svg" alt="OurCityVibe"></a>
+      <div class="admin-actions"><span class="status"><span></span> Admin workspace</span><button id="logoutBtn" class="quiet-button" hidden>Sign out</button></div>
     </header>
-    <section class="hero">
-      <p class="eyebrow">EVENT PROMOTION</p>
-      <h1>Know what gets people<br><em>to the event.</em></h1>
-      <p class="intro">A central place to create tracked event links and understand how people discover the events we promote.</p>
-      <div class="rule"></div>
-      <div class="phase">
-        <span class="phase-number">01</span>
-        <div><h2>Tracked links</h2><p>Phase 1 foundation is being prepared. Event links will redirect visitors to the original ticket page while recording eligible visits.</p></div>
-      </div>
+    <section id="loginPanel" class="login-panel">
+      <p class="eyebrow">RESTRICTED ACCESS</p>
+      <h1>Admin sign in</h1>
+      <p class="muted">Sign in to manage event links and promotion tracking.</p>
+      <form id="loginForm" class="panel-form">
+        <label for="password">Admin password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="primary-button" type="submit">Continue</button>
+        <p id="loginMessage" class="message" role="status"></p>
+      </form>
     </section>
-    <footer><span>OURCITYVIBE</span><span>Event Promo Tracker</span></footer>
+    <section id="dashboardPanel" hidden>
+      <div class="dashboard-heading"><div><p class="eyebrow">OURCITYVIBE TEAM WORKSPACE</p><h1>Everything in one workspace.</h1><p class="muted">Discover events, review candidates, manage promotions, track links and measure performance from one place.</p></div><button id="refreshBtn" class="quiet-button">Refresh</button></div>
+      <div class="dashboard-grid">
+        <section class="admin-card">
+          <h2 id="formTitle">Add an event</h2>
+          <form id="eventForm" class="panel-form">
+            <input type="hidden" id="eventId">
+            <label for="title">Event title</label><input id="title" maxlength="180" required placeholder="e.g. Live Music Night">
+            <label for="ticketUrl">Ticket or event URL</label><input id="ticketUrl" type="url" required placeholder="https://…">
+            <div class="form-row"><div><label for="platform">Platform</label><select id="platform"><option value="other">Other</option><option value="ticketmaster">Ticketmaster</option><option value="eventbrite">Eventbrite</option><option value="posh">Posh</option></select></div><div><label for="city">City</label><input id="city" maxlength="100" placeholder="Abeokuta"></div></div>
+            <label for="eventDate">Event date</label><input id="eventDate" type="datetime-local">
+            <label for="imageUrl">Event image URL (optional)</label><input id="imageUrl" type="url" placeholder="https://…">
+            <div class="form-buttons"><button class="primary-button" type="submit" id="saveBtn">Save event</button><button class="quiet-button" type="button" id="cancelEditBtn" hidden>Cancel</button></div>
+            <p id="formMessage" class="message" role="status"></p>
+          </form>
+        </section>
+        <section class="admin-card events-card">
+          <div class="events-heading"><div><h2>Your events</h2><p class="muted">Genuine clicks exclude detected bots and previews.</p></div><span id="eventCount" class="count-pill">0</span></div>
+          <div id="eventsList" class="events-list"><p class="muted">Sign in to load events.</p></div>
+        </section>
+      </div>
+      <section class="admin-card reports-card" aria-labelledby="reportsTitle">
+        <div class="events-heading"><div><h2 id="reportsTitle">Performance reports</h2><p class="muted">Genuine tracked-link activity. Detected bots and previews are shown separately.</p></div><div class="report-controls"><label for="reportDays">Period</label><select id="reportDays"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select><button id="refreshReportsBtn" class="quiet-button" type="button">Refresh</button><button id="exportReportsBtn" class="primary-button" type="button">Export CSV</button></div></div>
+        <p id="reportsMessage" class="message" role="status">Loading report data…</p>
+        <div id="reportKpis" class="report-kpis"><div class="report-kpi"><span>Genuine clicks</span><strong>—</strong></div><div class="report-kpi"><span>Visitor-days</span><strong>—</strong></div><div class="report-kpi"><span>Bot / preview clicks</span><strong>—</strong></div><div class="report-kpi"><span>Events with clicks</span><strong>—</strong></div></div>
+        <div class="report-grid">
+          <div class="report-table-wrap"><h3>Daily activity</h3><div id="reportDaily" class="report-table"><p class="muted">Loading…</p></div></div>
+          <div class="report-table-wrap"><h3>Traffic sources</h3><div id="reportSources" class="report-table"><p class="muted">Loading…</p></div></div>
+          <div class="report-table-wrap"><h3>Top events</h3><div id="reportEvents" class="report-table"><p class="muted">Loading…</p></div></div>
+          <div class="report-table-wrap"><h3>Countries</h3><div id="reportCountries" class="report-table"><p class="muted">Loading…</p></div></div>
+          <div class="report-table-wrap"><h3>Devices</h3><div id="reportDevices" class="report-table"><p class="muted">Loading…</p></div></div>
+        </div>
+      </section>
+      <section class="admin-card candidates-card">
+        <div class="events-heading"><div><h2>Event discovery</h2><p class="muted">Collect events from public event pages and feeds. Review every candidate before publishing.</p></div><div class="source-heading-actions"><div class="fetch-controls"><button id="stopFetchBtn" class="quiet-button" type="button" hidden>Stop after current source</button><button id="fetchEventsBtn" class="primary-button" type="button">Collect Public Events</button></div></div></div><div id="fetchSummary" class="fetch-summary" role="status">Ready to fetch events from your enabled discovery sources.</div><div class="candidate-toolbar"><span id="candidateCount" class="count-pill">0 pending</span><button id="refreshCandidatesBtn" class="quiet-button" type="button">Refresh queue</button></div>
+        <div id="candidatesList" class="candidates-list"><p class="muted">Sign in to review discovered events.</p></div>
+      </section>
+      <details class="admin-card sources-card"><summary><span><strong>Advanced source settings</strong><small>Optional. Manage the feeds used by event discovery.</small></span><span class="details-chevron">+</span></summary>
+        <div class="events-heading"><div><h2>Event discovery sources</h2><p class="muted">Manage international and local feeds. Sources are registered here; importing and publishing remain separate steps.</p></div><div class="source-heading-actions"><span id="sourceCount" class="count-pill">0</span><button id="collectAllBtn" class="primary-button" type="button">Run all enabled sources</button></div></div>
+        <form id="sourceForm" class="source-form">
+          <input type="hidden" id="sourceId">
+          <div class="source-grid">
+            <div><label for="sourceName">Source name</label><input id="sourceName" maxlength="120" required placeholder="e.g. City events calendar"></div>
+            <div><label for="sourceType">Source type</label><select id="sourceType"><option value="rss">RSS feed</option><option value="api">JSON API</option><option value="ical">iCalendar</option><option value="website">Website (structured data)</option><option value="directory">Event directory</option><option value="manual">Manual source</option></select></div>
+            <div class="source-url"><label for="sourceUrl">Feed or website URL</label><input id="sourceUrl" type="url" required placeholder="https://example.com/events"></div>
+            <div><label for="sourceScope">Coverage</label><select id="sourceScope"><option value="global">Global</option><option value="country">Country</option><option value="regional">Regional</option><option value="local">Local</option></select></div>
+            <div><label for="sourceCountries">Country codes</label><input id="sourceCountries" placeholder="NG, GB, US"></div>
+            <div class="source-config"><label for="sourceConfig">Configuration JSON (optional)</label><textarea id="sourceConfig" rows="2" placeholder='{"items_path":"events"}'></textarea></div>
+          </div>
+          <div class="form-buttons"><button class="primary-button" type="submit" id="sourceSaveBtn">Add source</button><button class="quiet-button" type="button" id="sourceCancelBtn" hidden>Cancel edit</button></div>
+          <p id="sourceMessage" class="message" role="status"></p>
+        </form>
+        <p id="collectionMessage" class="message" role="status"></p><div id="collectionResults" class="collection-results"></div><div id="sourcesList" class="sources-list"><p class="muted">Sign in to manage discovery sources.</p></div>
+      </details>
+    </section>
+    <footer><span>OURCITYVIBE</span><span>Team Workspace</span></footer>
   </main>
+  <script src="/admin.js" defer></script>
 </body>
 </html>
